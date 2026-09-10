@@ -16,6 +16,7 @@
     <p data-i18n-html="clients.subtitle"></p>
     <nav class="admin-nav" data-i18n-aria-label="common.navAria">
         <a href="/admin/clients.html" class="active" data-i18n="nav.clients">Клиенты и устройства</a>
+        <a href="/admin/groups.html" data-i18n="nav.groups">Группы</a>
         <a href="/admin/messages.html" data-i18n="nav.messages">Сообщения</a>
         <a href="/admin/saved-messages.html" data-i18n="nav.saved">Сохраняемые</a>
     </nav>
@@ -44,13 +45,17 @@
                     <label for="role" data-i18n="clients.role">Роль</label>
                     <select id="role">
                         <option value="DEVISE">DEVISE</option>
-                        <option value="MAN">MAN</option>
                     </select>
                 </div>
                 <div>
                     <label for="description" data-i18n="clients.description">Описание</label>
                     <input id="description" required data-i18n-placeholder="clients.descriptionPh">
                 </div>
+            </div>
+            <div id="create-groups-wrap">
+                <label for="group-ids" data-i18n="clients.groupsLabel">Группы</label>
+                <p style="color:var(--muted);font-size:0.8rem;margin:0 0 0.5rem;" data-i18n="clients.groupsHint"></p>
+                <select id="group-ids" multiple></select>
             </div>
             <div class="actions">
                 <button type="submit" class="primary" id="submit-btn" data-i18n="clients.create">Создать</button>
@@ -70,6 +75,7 @@
                     <th data-i18n="clients.colPassword">Пароль</th>
                     <th data-i18n="clients.colRole">Роль</th>
                     <th data-i18n="clients.colDescription">Описание</th>
+                    <th data-i18n="clients.colGroups">Группы</th>
                     <th></th>
                 </tr>
                 </thead>
@@ -94,6 +100,11 @@
     const submitBtn = document.getElementById('submit-btn');
     const emptyHint = document.getElementById('empty-hint');
     const userLine = document.getElementById('user-line');
+    const groupIdsSelect = document.getElementById('group-ids');
+    const createGroupsWrap = document.getElementById('create-groups-wrap');
+    let meRole = 'MAN';
+    let meDeviseId = '';
+    let assignableGroups = [];
 
     function getToken() {
         return sessionStorage.getItem(TOKEN_KEY);
@@ -132,15 +143,78 @@
             return false;
         }
         const me = await r.json();
-        if (me.role !== 'MAN') {
+        if (me.role !== 'MAN' && me.role !== 'SUPER_MAN') {
             redirectToLogin('forbidden');
             return false;
         }
-        userLine.textContent = DusterI18n.t('common.loggedInAs', { id: me.deviseId });
+        meRole = me.role;
+        meDeviseId = me.deviseId;
+        userLine.textContent = DusterI18n.t('common.loggedInAs', { id: me.deviseId, role: me.role });
+        fillRoleOptions('DEVISE', false);
         return true;
     }
 
     document.getElementById('logout-btn').addEventListener('click', () => redirectToLogin());
+
+    function fillRoleOptions(selected, editing) {
+        const sel = document.getElementById('role');
+        const roles = meRole === 'SUPER_MAN' ? ['DEVISE', 'MAN', 'SUPER_MAN'] : ['DEVISE'];
+        if (selected && roles.indexOf(selected) < 0) roles.push(selected);
+        sel.innerHTML = '';
+        for (const role of roles) {
+            const opt = document.createElement('option');
+            opt.value = role;
+            opt.textContent = role;
+            sel.appendChild(opt);
+        }
+        sel.value = selected && [...sel.options].some(o => o.value === selected) ? selected : 'DEVISE';
+        sel.disabled = editing && meRole !== 'SUPER_MAN';
+    }
+
+    function fillGroupOptions(selectedIds) {
+        const selected = new Set((selectedIds || []).map(String));
+        groupIdsSelect.innerHTML = '';
+        if (!assignableGroups.length) {
+            const opt = document.createElement('option');
+            opt.disabled = true;
+            opt.textContent = DusterI18n.t('clients.groupsEmpty');
+            groupIdsSelect.appendChild(opt);
+            groupIdsSelect.disabled = true;
+            return;
+        }
+        groupIdsSelect.disabled = false;
+        for (const g of assignableGroups) {
+            const opt = document.createElement('option');
+            opt.value = String(g.id);
+            opt.textContent = g.name + (g.ownerDeviseId ? ' (' + g.ownerDeviseId + ')' : '');
+            opt.selected = selected.has(String(g.id));
+            groupIdsSelect.appendChild(opt);
+        }
+    }
+
+    function selectedGroupIds() {
+        return [...groupIdsSelect.selectedOptions]
+            .map(o => Number(o.value))
+            .filter(n => Number.isFinite(n) && n > 0);
+    }
+
+    async function loadAssignableGroups() {
+        const r = await apiFetch('/admin/api/groups');
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            assignableGroups = [];
+            fillGroupOptions([]);
+            return;
+        }
+        const list = await r.json();
+        assignableGroups = (list || []).filter(g =>
+            meRole === 'SUPER_MAN' || g.ownerDeviseId === meDeviseId
+        );
+        fillGroupOptions([]);
+    }
 
     function showFlash(text, ok) {
         flash.textContent = text;
@@ -163,12 +237,14 @@
         emptyHint.style.display = list.length ? 'none' : 'block';
         for (const c of list) {
             const tr = document.createElement('tr');
+            const groups = (c.groups || []).map(g => g.name).filter(Boolean).join(', ') || '—';
             tr.innerHTML =
                 '<td>' + c.id + '</td>' +
                 '<td><code>' + escapeHtml(c.deviseId) + '</code></td>' +
                 '<td>••••••••</td>' +
                 '<td><span class="badge">' + escapeHtml(c.role) + '</span></td>' +
                 '<td>' + escapeHtml(c.description) + '</td>' +
+                '<td>' + escapeHtml(groups) + '</td>' +
                 '<td class="table-actions">' +
                 '<button type="button" class="secondary btn-edit" data-id="' + c.id + '">' + escapeHtml(DusterI18n.t('clients.edit')) + '</button>' +
                 '<button type="button" class="danger btn-del" data-id="' + c.id + '">' + escapeHtml(DusterI18n.t('clients.del')) + '</button>' +
@@ -195,6 +271,8 @@
         document.getElementById('password').required = false;
         document.getElementById('role').value = c.role;
         document.getElementById('description').value = c.description;
+        fillRoleOptions(c.role, true);
+        createGroupsWrap.style.display = 'none';
         formTitle.textContent = DusterI18n.t('clients.formEdit', { id: c.id });
         submitBtn.textContent = DusterI18n.t('clients.save');
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -204,6 +282,9 @@
         editId.value = '';
         form.reset();
         document.getElementById('password').required = true;
+        fillRoleOptions('DEVISE', false);
+        createGroupsWrap.style.display = '';
+        fillGroupOptions([]);
         formTitle.textContent = DusterI18n.t('clients.formNew');
         submitBtn.textContent = DusterI18n.t('clients.create');
     }
@@ -224,6 +305,7 @@
             role: document.getElementById('role').value,
             description: document.getElementById('description').value.trim()
         };
+        if (!id) body.groupIds = selectedGroupIds();
         const opts = {
             headers: authHeaders(),
             body: JSON.stringify(body)
@@ -270,6 +352,7 @@
 
     (async function init() {
         if (!(await ensureManSession())) return;
+        await loadAssignableGroups();
         await loadList();
     })();
 </script>

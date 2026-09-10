@@ -22,6 +22,7 @@
     <p data-i18n-html="messages.subtitle"></p>
     <nav class="admin-nav" data-i18n-aria-label="common.navAria">
         <a href="/admin/clients.html" data-i18n="nav.clients">Клиенты и устройства</a>
+        <a href="/admin/groups.html" data-i18n="nav.groups">Группы</a>
         <a href="/admin/messages.html" class="active" data-i18n="nav.messages">Сообщения</a>
         <a href="/admin/saved-messages.html" data-i18n="nav.saved">Сохраняемые</a>
     </nav>
@@ -179,11 +180,11 @@
             return false;
         }
         const me = await r.json();
-        if (me.role !== 'MAN') {
+        if (me.role !== 'MAN' && me.role !== 'SUPER_MAN') {
             redirectToLogin('forbidden');
             return false;
         }
-        userLine.textContent = DusterI18n.t('common.loggedInAs', { id: me.deviseId });
+        userLine.textContent = DusterI18n.t('common.loggedInAs', { id: me.deviseId, role: me.role });
         return true;
     }
 

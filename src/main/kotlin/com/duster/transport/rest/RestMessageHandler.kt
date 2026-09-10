@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -27,10 +28,12 @@ class RestMessageHandler {
     @PutMapping("/producer/request/{deviceId}")
     fun newProducerMessageIn(
         @PathVariable deviceId: String,               // deviceId из URL
-        @RequestBody  producerMessageIn: ProducerMessageInDto  // JSON в теле
+        @RequestBody  producerMessageIn: ProducerMessageInDto,  // JSON в теле
+        authentication: Authentication?
     ) : ProducerMessageOutDto {
             logger.info("newProducerMessageIn [$deviceId]")
-            return commonMessageService.newProducerMessageIn(producerMessageIn, deviceId).orElseThrow {
+            val producerDeviseId = authentication?.name?.takeIf { it.isNotBlank() }
+            return commonMessageService.newProducerMessageIn(producerMessageIn, deviceId, producerDeviseId).orElseThrow {
                 ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Error create message to: $deviceId")
             }
     }

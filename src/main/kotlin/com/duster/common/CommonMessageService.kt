@@ -1,6 +1,8 @@
 package com.duster.common
 
+import com.duster.database.GroupAccessService
 import com.duster.database.MainRepository
+import com.duster.security.AppSecurityProperties
 import com.duster.database.data.message.DeliveryGuarantee
 import com.duster.database.data.message.DeliveryStatus
 import com.duster.transport.data.MessageConverter
@@ -42,6 +44,12 @@ class CommonMessageService {
     @Autowired
     private lateinit var messageStatusChangeHandler: MessageStatusChangeHandler
 
+    @Autowired
+    private lateinit var groupAccessService: GroupAccessService
+
+    @Autowired
+    private lateinit var appSecurityProperties: AppSecurityProperties
+
 
     /**
      * Периодичность, с которой мы отсылаем сообщения на 1 устройство.
@@ -58,10 +66,12 @@ val publisher = CommonPublisher
      */
     fun newProducerMessageIn(
         producerMessageIn : ProducerMessageInDto,
-        deviseId : String
+        deviseId : String,
+        producerDeviseId: String? = null
     ) : Optional<ProducerMessageOutDto>
     {
         try{
+        assertProducerCanSend(producerDeviseId, producerMessageIn, deviseId)
         var message = messageConverter.getMessage(producerMessageIn, deviseId)
         val existsNotDeliveredMessages = mainRepository.existsByDeviseIdAndDeliveredFalse(deviseId)
         //WARN : если сообщение имеет DeliveryGuarantee ONLY_LAST, всем сообщения с данной командой для данного устройства
@@ -90,6 +100,7 @@ val publisher = CommonPublisher
             return Optional.of(messageConverter.getProducerMessageOutDto(message))
     }
     catch (e : Exception) {
+        if (e is org.springframework.web.server.ResponseStatusException) throw e
         logger.error(e.stackTraceToString())
         return Optional.empty()
     }
@@ -120,5 +131,17 @@ val publisher = CommonPublisher
     {
         return mainRepository.findDeliveredById(messageId)
             .map { ProducerDeliveryStatusOutDto(it) }
+    }
+
+    private fun assertProducerCanSend(
+        producerDeviseId: String?,
+        producerMessageIn: ProducerMessageInDto,
+        targetDeviseId: String
+    ) {
+        if (appSecurityProperties.permitAll) return
+        val senderId = producerDeviseId
+            ?: producerMessageIn.messageBirthCertificate?.producerDeviseId?.takeIf { it.isNotBlank() }
+            ?: return
+        groupAccessService.assertCanSendToDevice(senderId, targetDeviseId)
     }
 }

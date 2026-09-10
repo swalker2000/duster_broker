@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Админ — группы</title>
+    <script src="/admin/admin-i18n.js"></script>
+    <link rel="stylesheet" href="/admin/admin-common.css">
+</head>
+<body data-i18n-document-title="groups.documentTitle">
+<header>
+    <div class="header-row">
+        <h1 data-i18n="groups.header">Группы</h1>
+        <div id="lang-switch"></div>
+    </div>
+    <p data-i18n-html="groups.subtitle"></p>
+    <nav class="admin-nav" data-i18n-aria-label="common.navAria">
+        <a href="/admin/clients.html" data-i18n="nav.clients">Клиенты и устройства</a>
+        <a href="/admin/groups.html" class="active" data-i18n="nav.groups">Группы</a>
+        <a href="/admin/messages.html" data-i18n="nav.messages">Сообщения</a>
+        <a href="/admin/saved-messages.html" data-i18n="nav.saved">Сохраняемые</a>
+    </nav>
+    <p id="user-line" style="margin-top:0.75rem;font-size:0.875rem;color:var(--muted);"></p>
+    <button type="button" class="secondary" id="logout-btn" style="margin-top:0.5rem;" data-i18n="common.logout">Выйти</button>
+</header>
+<main>
+    <div id="flash" class="msg" role="alert"></div>
+
+    <section class="card" id="invites-card" style="display:none;">
+        <h2 data-i18n="groups.invitesTitle">Приглашения</h2>
+        <p style="color:var(--muted);font-size:0.875rem;margin:0 0 1rem;" data-i18n="groups.invitesHint">Вас пригласили в эти группы. Примите приглашение, чтобы видеть их участников и устройства.</p>
+        <div id="invites-list"></div>
+    </section>
+
+    <section class="card">
+        <h2 data-i18n="groups.formNew">Новая группа</h2>
+        <form id="group-form">
+            <label for="group-name" data-i18n="groups.nameLabel">Имя группы (уникальное)</label>
+            <input id="group-name" required autocomplete="off" data-i18n-placeholder="groups.namePh">
+            <div class="actions">
+                <button type="submit" class="primary" data-i18n="groups.create">Создать</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 data-i18n="groups.list">Мои группы</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th data-i18n="groups.colId">ID</th>
+                    <th data-i18n="groups.colName">Имя</th>
+                    <th data-i18n="groups.colOwner">Владелец</th>
+                    <th data-i18n="groups.colMembers">Участники</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+        <p id="empty-hint" style="color: var(--muted); display: none;" data-i18n="groups.empty">Групп нет.</p>
+    </section>
+
+    <section class="card" id="detail-card" style="display:none;">
+        <h2 id="detail-title"></h2>
+        <form id="rename-form">
+            <label for="rename-name" data-i18n="groups.nameLabel">Имя группы</label>
+            <div class="row">
+                <div>
+                    <input id="rename-name" required>
+                </div>
+                <div class="actions" style="margin-top:1.4rem;">
+                    <button type="submit" class="primary" id="rename-btn" data-i18n="groups.rename">Переименовать</button>
+                    <button type="button" class="danger" id="delete-group-btn" data-i18n="groups.delete">Удалить группу</button>
+                </div>
+            </div>
+        </form>
+        <h2 data-i18n="groups.members">Участники</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th data-i18n="clients.colDeviseId">deviseId</th>
+                    <th data-i18n="clients.colRole">Роль</th>
+                    <th data-i18n="clients.colDescription">Описание</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="members-tbody"></tbody>
+            </table>
+        </div>
+        <form id="add-member-form" style="margin-top:1rem;">
+            <label for="add-devise-id" data-i18n="groups.addMemberLabel">Добавить клиента (deviseId)</label>
+            <p style="color:var(--muted);font-size:0.8rem;margin:0 0 0.5rem;" data-i18n="groups.addMemberHint">Устройство добавляется сразу. Человека (MAN) владелец приглашает; SUPER_MAN добавляет без приглашения.</p>
+            <div class="row">
+                <div>
+                    <input id="add-devise-id" required autocomplete="off" data-i18n-placeholder="groups.addMemberPh">
+                </div>
+                <div class="actions" style="margin-top:1.4rem;">
+                    <button type="submit" class="primary" data-i18n="groups.addMember">Добавить / пригласить</button>
+                </div>
+            </div>
+        </form>
+        <div id="pending-wrap" style="display:none;margin-top:1.25rem;">
+            <h2 data-i18n="groups.pending">Ожидают вступления</h2>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                    <tr>
+                        <th data-i18n="clients.colDeviseId">deviseId</th>
+                        <th data-i18n="clients.colRole">Роль</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody id="pending-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script>
+    DusterI18n.applyI18n(document.body);
+    DusterI18n.mountLangSwitch(document.getElementById('lang-switch'));
+
+    const TOKEN_KEY = 'dusterAdminJwt';
+    const API = '/admin/api/groups';
+    const API_ME = '/auth/me';
+    const tbody = document.getElementById('tbody');
+    const flash = document.getElementById('flash');
+    const emptyHint = document.getElementById('empty-hint');
+    const userLine = document.getElementById('user-line');
+    const detailCard = document.getElementById('detail-card');
+    const invitesCard = document.getElementById('invites-card');
+    const invitesList = document.getElementById('invites-list');
+    const membersTbody = document.getElementById('members-tbody');
+    const pendingWrap = document.getElementById('pending-wrap');
+    const pendingTbody = document.getElementById('pending-tbody');
+    const renameBtn = document.getElementById('rename-btn');
+    const deleteGroupBtn = document.getElementById('delete-group-btn');
+    const addMemberForm = document.getElementById('add-member-form');
+
+    let me = null;
+    let selectedId = null;
+    let groupsCache = [];
+
+    function getToken() {
+        return sessionStorage.getItem(TOKEN_KEY);
+    }
+
+    async function apiFetch(url, options) {
+        const opts = options || {};
+        const headers = new Headers(opts.headers || {});
+        const t = getToken();
+        if (t) headers.set('Authorization', 'Bearer ' + t);
+        if (opts.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+        return fetch(url, Object.assign({}, opts, { headers: headers }));
+    }
+
+    function redirectToLogin(reason) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        const q = reason ? ('?reason=' + encodeURIComponent(reason)) : '';
+        location.href = '/admin/login.html' + q;
+    }
+
+    function isWebAdminRole(role) {
+        return role === 'MAN' || role === 'SUPER_MAN';
+    }
+
+    async function ensureManSession() {
+        const t = getToken();
+        if (!t) {
+            redirectToLogin();
+            return false;
+        }
+        const r = await fetch(API_ME, { headers: { 'Authorization': 'Bearer ' + t } });
+        if (!r.ok) {
+            redirectToLogin();
+            return false;
+        }
+        me = await r.json();
+        if (!isWebAdminRole(me.role)) {
+            redirectToLogin('forbidden');
+            return false;
+        }
+        userLine.textContent = DusterI18n.t('common.loggedInAs', { id: me.deviseId, role: me.role });
+        return true;
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => redirectToLogin());
+
+    function showFlash(text, ok) {
+        flash.textContent = text;
+        flash.className = 'msg ' + (ok ? 'ok' : 'err');
+        if (ok) setTimeout(() => { flash.className = 'msg'; flash.textContent = ''; }, 3500);
+    }
+
+    function escapeHtml(s) {
+        if (s == null) return '';
+        const d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    async function readError(r) {
+        let msg = r.status + ' ' + r.statusText;
+        try {
+            const err = await r.json();
+            if (err.message) msg = err.message;
+            else if (err.error) msg = err.error;
+        } catch (_) {}
+        return msg;
+    }
+
+    function isOwnerOrSuper(g) {
+        return me.role === 'SUPER_MAN' || (g.ownerDeviseId && g.ownerDeviseId === me.deviseId);
+    }
+
+    function renderInvites(groups) {
+        const pending = groups.filter(g => g.invited);
+        if (!pending.length) {
+            invitesCard.style.display = 'none';
+            invitesList.innerHTML = '';
+            return;
+        }
+        invitesCard.style.display = 'block';
+        invitesList.innerHTML = '';
+        for (const g of pending) {
+            const row = document.createElement('div');
+            row.className = 'actions';
+            row.style.marginBottom = '0.5rem';
+            row.innerHTML =
+                '<span><strong>' + escapeHtml(g.name) + '</strong> <span class="badge">' + escapeHtml(g.ownerDeviseId || '') + '</span></span>' +
+                '<button type="button" class="primary btn-accept" data-id="' + g.id + '">' + escapeHtml(DusterI18n.t('groups.accept')) + '</button>' +
+                '<button type="button" class="secondary btn-decline" data-id="' + g.id + '">' + escapeHtml(DusterI18n.t('groups.decline')) + '</button>';
+            invitesList.appendChild(row);
+        }
+        invitesList.querySelectorAll('.btn-accept').forEach(b => b.addEventListener('click', () => acceptInvite(+b.dataset.id)));
+        invitesList.querySelectorAll('.btn-decline').forEach(b => b.addEventListener('click', () => declineInvite(+b.dataset.id)));
+    }
+
+    async function loadList() {
+        const r = await apiFetch(API);
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            showFlash(DusterI18n.t('groups.flashLoadErr', { status: r.status }), false);
+            return;
+        }
+        const list = await r.json();
+        groupsCache = list;
+        renderInvites(list);
+        tbody.innerHTML = '';
+        emptyHint.style.display = list.length ? 'none' : 'block';
+        for (const g of list) {
+            const tr = document.createElement('tr');
+            const n = (g.members || []).length;
+            tr.innerHTML =
+                '<td>' + g.id + '</td>' +
+                '<td><code>' + escapeHtml(g.name) + '</code></td>' +
+                '<td>' + escapeHtml(g.ownerDeviseId || '—') + '</td>' +
+                '<td>' + n + '</td>' +
+                '<td class="table-actions">' +
+                '<button type="button" class="secondary btn-open" data-id="' + g.id + '">' + escapeHtml(DusterI18n.t('groups.open')) + '</button>' +
+                '</td>';
+            tbody.appendChild(tr);
+        }
+        tbody.querySelectorAll('.btn-open').forEach(b => b.addEventListener('click', () => openDetail(+b.dataset.id)));
+        if (selectedId) {
+            const still = list.find(x => x.id === selectedId);
+            if (still) openDetail(selectedId);
+            else {
+                selectedId = null;
+                detailCard.style.display = 'none';
+            }
+        }
+    }
+
+    function openDetail(id) {
+        const g = groupsCache.find(x => x.id === id);
+        if (!g) return;
+        selectedId = id;
+        detailCard.style.display = 'block';
+        document.getElementById('detail-title').textContent = DusterI18n.t('groups.detailTitle', { name: g.name });
+        document.getElementById('rename-name').value = g.name;
+        const canManage = isOwnerOrSuper(g);
+        renameBtn.disabled = !canManage;
+        deleteGroupBtn.disabled = !canManage;
+        addMemberForm.style.display = canManage ? 'block' : 'none';
+        membersTbody.innerHTML = '';
+        for (const m of (g.members || [])) {
+            const tr = document.createElement('tr');
+            const canRemove = canManage || m.deviseId === me.deviseId;
+            tr.innerHTML =
+                '<td><code>' + escapeHtml(m.deviseId) + '</code></td>' +
+                '<td><span class="badge">' + escapeHtml(m.role) + '</span></td>' +
+                '<td>' + escapeHtml(m.description) + '</td>' +
+                '<td class="table-actions">' +
+                (canRemove
+                    ? '<button type="button" class="danger btn-rm" data-id="' + m.id + '">' + escapeHtml(DusterI18n.t('groups.remove')) + '</button>'
+                    : '') +
+                '</td>';
+            membersTbody.appendChild(tr);
+        }
+        membersTbody.querySelectorAll('.btn-rm').forEach(b => b.addEventListener('click', () => removeMember(+b.dataset.id)));
+        const pending = g.pendingInvites || [];
+        if (canManage && pending.length) {
+            pendingWrap.style.display = 'block';
+            pendingTbody.innerHTML = '';
+            for (const p of pending) {
+                const tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td><code>' + escapeHtml(p.deviseId) + '</code></td>' +
+                    '<td><span class="badge">' + escapeHtml(p.role) + '</span></td>' +
+                    '<td class="table-actions"><button type="button" class="secondary btn-cancel" data-id="' + p.id + '">' +
+                    escapeHtml(DusterI18n.t('groups.cancelInvite')) + '</button></td>';
+                pendingTbody.appendChild(tr);
+            }
+            pendingTbody.querySelectorAll('.btn-cancel').forEach(b => b.addEventListener('click', () => cancelInvite(+b.dataset.id)));
+        } else {
+            pendingWrap.style.display = 'none';
+            pendingTbody.innerHTML = '';
+        }
+        detailCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('group-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('group-name').value.trim();
+        const r = await apiFetch(API, { method: 'POST', body: JSON.stringify({ name: name }) });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        document.getElementById('group-form').reset();
+        showFlash(DusterI18n.t('groups.flashCreated'), true);
+        const created = await r.json();
+        selectedId = created.id;
+        await loadList();
+    });
+
+    document.getElementById('rename-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedId) return;
+        const name = document.getElementById('rename-name').value.trim();
+        const r = await apiFetch(API + '/' + selectedId, { method: 'PUT', body: JSON.stringify({ name: name }) });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        showFlash(DusterI18n.t('groups.flashRenamed'), true);
+        await loadList();
+    });
+
+    deleteGroupBtn.addEventListener('click', async () => {
+        if (!selectedId) return;
+        if (!confirm(DusterI18n.t('groups.confirmDelete', { id: selectedId }))) return;
+        const r = await apiFetch(API + '/' + selectedId, { method: 'DELETE' });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok && r.status !== 204) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        selectedId = null;
+        detailCard.style.display = 'none';
+        showFlash(DusterI18n.t('groups.flashDeleted'), true);
+        await loadList();
+    });
+
+    addMemberForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedId) return;
+        const deviseId = document.getElementById('add-devise-id').value.trim();
+        const r = await apiFetch(API + '/' + selectedId + '/members', {
+            method: 'POST',
+            body: JSON.stringify({ deviseId: deviseId })
+        });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        const out = await r.json();
+        document.getElementById('add-devise-id').value = '';
+        showFlash(out.invited ? DusterI18n.t('groups.flashInvited') : DusterI18n.t('groups.flashAdded'), true);
+        await loadList();
+    });
+
+    async function removeMember(clientId) {
+        if (!selectedId) return;
+        if (!confirm(DusterI18n.t('groups.confirmRemove'))) return;
+        const r = await apiFetch(API + '/' + selectedId + '/members/' + clientId, { method: 'DELETE' });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok && r.status !== 204) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        showFlash(DusterI18n.t('groups.flashRemoved'), true);
+        await loadList();
+    }
+
+    async function cancelInvite(clientId) {
+        if (!selectedId) return;
+        const r = await apiFetch(API + '/' + selectedId + '/invites/' + clientId, { method: 'DELETE' });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok && r.status !== 204) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        showFlash(DusterI18n.t('groups.flashInviteCancelled'), true);
+        await loadList();
+    }
+
+    async function acceptInvite(id) {
+        const r = await apiFetch(API + '/' + id + '/accept', { method: 'POST' });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        selectedId = id;
+        showFlash(DusterI18n.t('groups.flashAccepted'), true);
+        await loadList();
+    }
+
+    async function declineInvite(id) {
+        const r = await apiFetch(API + '/' + id + '/decline', { method: 'POST' });
+        if (r.status === 401 || r.status === 403) {
+            redirectToLogin(r.status === 403 ? 'forbidden' : '');
+            return;
+        }
+        if (!r.ok && r.status !== 204) {
+            showFlash(await readError(r), false);
+            return;
+        }
+        showFlash(DusterI18n.t('groups.flashDeclined'), true);
+        await loadList();
+    }
+
+    (async function init() {
+        if (!(await ensureManSession())) return;
+        await loadList();
+    })();
+</script>
+</body>
+</html>

@@ -112,7 +112,7 @@
             return;
         }
         const me = await r.json();
-        if (me.role === 'MAN') {
+        if (me.role === 'MAN' || me.role === 'SUPER_MAN') {
             location.replace('/admin/clients.html');
         } else {
             sessionStorage.removeItem(TOKEN_KEY);
@@ -138,7 +138,7 @@
                 flash.textContent = data.message || DusterI18n.t('common.errorStatus', { status: r.status });
                 return;
             }
-            if (data.role !== 'MAN') {
+            if (data.role !== 'MAN' && data.role !== 'SUPER_MAN') {
                 flash.style.display = 'block';
                 flash.textContent = DusterI18n.t('login.errManOnlyWeb');
                 return;

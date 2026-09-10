@@ -43,7 +43,7 @@ input, select, textarea {
     color: var(--text);
     margin-bottom: 0.75rem;
 }
-textarea { min-height: 4rem; resize: vertical; }
+select[multiple] { min-height: 7rem; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }

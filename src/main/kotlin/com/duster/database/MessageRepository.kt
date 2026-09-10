@@ -18,6 +18,8 @@ interface MessageRepository: JpaRepository<Message, Long> {
 
     fun findAllByDeviseIdOrderByCreatedDateDesc(deviseId: String, pageable: Pageable): Page<Message>
 
+    fun findAllByDeviseIdInOrderByCreatedDateDesc(deviseIds: Collection<String>, pageable: Pageable): Page<Message>
+
     /**
      * Проверяет, существует ли хотя бы одно не доставленное сообщение для данного deviceId. с данным статусом доставки.
      * @param deviseId идентификатор устройства
