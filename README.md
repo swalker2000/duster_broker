@@ -1,5 +1,7 @@
 # Reliable IoT Message Broker (MQTT + REST) with Guaranteed Delivery, Status Tracking and Rate Limiting | ESP32 Examples
 
+Kotlin/Java client: [duster_client](https://github.com/swalker2000/duster_client.git)
+
 Duster Protocol: [instructions/duster_protocol/DUSTER_PROTOCOL.md](instructions/duster_protocol/DUSTER_PROTOCOL.md)
 
 <img width="1082" height="719" alt="Снимок экрана 2026-04-08 в 16 02 02" src="https://github.com/user-attachments/assets/01db0192-6aa2-4611-b5a5-bd9529f1906f" />
