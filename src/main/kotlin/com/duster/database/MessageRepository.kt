@@ -111,5 +111,13 @@ interface MessageRepository: JpaRepository<Message, Long> {
         deliveryStatus: DeliveryStatus
     ): Optional<Message>
 
+    /**
+     * Последнее сообщение с данной парой временного id и адреса producer.
+     * Если таких сообщений несколько, берётся самое новое по дате создания, затем по id.
+     */
+    fun findFirstByTmpIdAndProducerDeviseIdOrderByCreatedDateDescIdDesc(
+        tmpId: Long,
+        producerDeviseId: String
+    ): Optional<Message>
 
 }

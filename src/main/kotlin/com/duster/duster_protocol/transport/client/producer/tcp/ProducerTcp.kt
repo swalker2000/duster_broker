@@ -34,6 +34,22 @@ class ProducerTcp(
     }
 
     /**
+     * Статус последнего сообщения с данным tmpId.
+     * [producerDeviseId] пустой — брокер подставит адрес логина сессии.
+     * В ответе есть постоянный id: его можно использовать, если ACK на отправку потерялся.
+     */
+    fun askMessageStatusByTmpId(
+        tmpId: Long,
+        producerDeviseId: String = ""
+    ): com.duster.duster_protocol.messagefactory.bytearray.parse.dto.ProducerDeliveryStatusFrame {
+        return makeTransaction {
+            writeFrame(ByteArrayGeneratorWhis.FromProducer.askMessageStatusByTmpId(tmpId, producerDeviseId))
+            BrokerReturnMessageStatusToProducerParser.parse(readFrame())
+                ?: error("invalid message status frame")
+        }
+    }
+
+    /**
      * Продюсер отправляет сообщение с полезной нагрузкой.
      */
     fun sendMessage(message: ProducerMessageInDto): ProducerMessageOutDto {

@@ -8,6 +8,7 @@ import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.BrokerRe
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.BrokerSendMessageToConsumerParser
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ConsumerLoginParser
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ConsumerMessageReceivedParser
+import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ProducerAskMessageStatusByTmpIdParser
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ProducerAskMessageStatusParser
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ProducerLoginParser
 import com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ProducerSendMessageParser
@@ -86,6 +87,12 @@ enum class DbpMessageType(
      */
     BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER(0xB4, { BrokerReturnMessageStatusToProducerParser }),
 
+
+    /**
+     * Продюсер запрашивает статус по временному id и адресу producer.
+     * Если найдено несколько сообщений с той же парой, возвращается самое последнее.
+     */
+    PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID(0xB7, { ProducerAskMessageStatusByTmpIdParser }),
 
     /**
      * Продюсер логинится (аналог REST `POST /auth/login`).

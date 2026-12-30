@@ -10,8 +10,11 @@ JSON over MQTT topics. `{deviceId}` is the consumer (recipient) identifier.
 | `consumer/request/{deviceId}` | broker → consumer | `ConsumerMessageOutDto` |
 | `consumer/response/{deviceId}` | consumer → broker | `ConsumerMessageInDto` |
 | `producer/response/{producerDeviceId}` | broker → producer | `ProducerMessageOutDto` |
+| `producer/ask-status/{producerDeviceId}` | producer → broker | `{ "tmpId": 3, "producerDeviseId": "mobile-1" }` |
 
 `producer/response/...` is used only when the producer subscribed via `messageBirthCertificate`.
+
+`producer/ask-status/{producerDeviceId}` matches `tmpId` + `producerDeviseId` and publishes the latest match to `producer/response/{producerDeviceId}`. An empty `producerDeviseId` is taken from the topic. If nothing is found: `id = 0`, `deliveryStatus = UNKNOWN`.
 
 ---
 

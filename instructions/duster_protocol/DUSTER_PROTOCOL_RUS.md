@@ -164,6 +164,14 @@ deliveryStatus[1] + messageId[8]
 
 Порядок полей не такой, как у `0xC4`.
 
+**`0xB7` PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID** — статус по временному id.
+
+```
+tmpId[8] + producerDeviseIdLen[2 LE] + producerDeviseId[UTF-8]
+```
+
+Брокер ищет пару `tmpId` + `producerDeviseId`. Если таких сообщений несколько, возвращается самое последнее. Пустой `producerDeviseId` заменяется адресом логина producer-сессии. Ответ — тот же кадр `0xB4`: в нём есть постоянный `messageId`, поэтому producer может восстановить id, если ACK `0xB2` потерялся. Если сообщение не найдено: `deliveryStatus = UNKNOWN`, `messageId = 0`.
+
 ---
 
 ## Порядок обмена
@@ -183,6 +191,9 @@ TCP connect
   B → P   0xB2  BROKER_MESSAGE_RECEIVED_FROM_PRODUCER
 
   P → B   0xB3  PRODUCER_ASK_MESSAGE_STATUS      (по необходимости)
+  B → P   0xB4  BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER
+
+  P → B   0xB7  PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID
   B → P   0xB4  BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER
 ```
 
@@ -211,6 +222,7 @@ TCP connect
 | `0xB2` | BROKER_MESSAGE_RECEIVED_FROM_PRODUCER | B → P |
 | `0xB3` | PRODUCER_ASK_MESSAGE_STATUS | P → B |
 | `0xB4` | BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER | B → P |
+| `0xB7` | PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID | P → B |
 | `0xC5` | CONSUMER_LOGIN | C → B |
 | `0xC6` | BROKER_CONSUMER_LOGIN_RESULT | B → C |
 | `0xC1` | CONSUMER_ASK_MESSAGE | C → B |

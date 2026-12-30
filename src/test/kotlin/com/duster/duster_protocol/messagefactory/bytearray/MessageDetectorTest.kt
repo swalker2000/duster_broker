@@ -74,6 +74,7 @@ class MessageDetectorTest {
             ByteArrayGeneratorWhis.FromProducer.sendMessage(producerIn) to DbpMessageType.PRODUCER_SEND_MESSAGE,
             ByteArrayGeneratorWhis.Broker.ToProducer.messageOut(producerOut) to DbpMessageType.BROKER_MESSAGE_RECEIVED_FROM_PRODUCER,
             ByteArrayGeneratorWhis.FromProducer.askMessageStatus(5) to DbpMessageType.PRODUCER_ASK_MESSAGE_STATUS,
+            ByteArrayGeneratorWhis.FromProducer.askMessageStatusByTmpId(9, "mobile-1") to DbpMessageType.PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID,
             ByteArrayGeneratorWhis.Broker.ToProducer.sendMessageStatus(
                 5,
                 ProducerDeliveryStatusOutDto(DeliveryStatus.CANCELLED)
@@ -111,6 +112,12 @@ class MessageDetectorTest {
 
         val asked = detector.parse(ByteArrayGeneratorWhis.FromProducer.askMessageStatus(2L)) as Long
         assertEquals(2L, asked)
+
+        val askedByTmp = detector.parse(
+            ByteArrayGeneratorWhis.FromProducer.askMessageStatusByTmpId(11L, "prod-a")
+        ) as com.duster.duster_protocol.messagefactory.bytearray.parse.dto.ProducerAskStatusByTmpId
+        assertEquals(11L, askedByTmp.tmpId)
+        assertEquals("prod-a", askedByTmp.producerDeviseId)
     }
 
     @Test

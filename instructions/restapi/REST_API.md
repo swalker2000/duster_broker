@@ -264,6 +264,23 @@ Authorization: Bearer <token>
 
 With MQTT, statuses arrive on the `producer/response/...` topic; over REST you must poll this endpoint (see `ProducerRest` in tests).
 
+If the permanent `id` is unknown (the ACK was lost on mesh / Wi‑Fi), query by temporary id:
+
+```http
+GET /producer/getMessageStatusByTmpId/{tmpId}?producerDeviseId={producerDeviseId}
+Authorization: Bearer <token>
+```
+
+The pair `tmpId` + `producerDeviseId` is matched. If several messages share that pair, the latest one is returned. `producerDeviseId` may be omitted; then the JWT `deviseId` is used.
+
+```json
+{
+  "id": 2,
+  "tmpId": 3,
+  "deliveryStatus": "DELIVERED"
+}
+```
+
 ---
 
 ## Producer API
@@ -272,6 +289,7 @@ With MQTT, statuses arrive on the `producer/response/...` topic; over REST you m
 |--------|------|-------------|
 | `PUT` | `/producer/request/{deviceId}` | create a message for the consumer |
 | `GET` | `/producer/getMessageStatus/{messageId}` | current `deliveryStatus` |
+| `GET` | `/producer/getMessageStatusByTmpId/{tmpId}` | status by `tmpId` and producer address, latest match |
 
 Requires any valid JWT.
 

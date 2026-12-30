@@ -10,6 +10,8 @@ import com.duster.duster_protocol.transport.ssl.DusterProtocolSsl
 import com.duster.security.AppSecurityProperties
 import com.duster.security.ClientPasswords
 import com.duster.security.JwtService
+import com.duster.duster_protocol.messagefactory.bytearray.parse.dto.ProducerDeliveryStatusFrame
+import com.duster.database.data.message.DeliveryStatus
 import com.duster.transport.data.dto.producer.message.ProducerMessageInDto
 import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
@@ -79,6 +81,15 @@ class DusterTcpMessageHandler(
         server.connectionToProducer.onAskMessageStatus { _, messageId ->
             commonMessageService.getDeliveryStatusStatus(messageId).orElseThrow {
                 ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found for id: $messageId")
+            }
+        }
+        server.connectionToProducer.onAskMessageStatusByTmpId { _, tmpId, producerDeviseId ->
+            val found = commonMessageService.getDeliveryStatusByTmpId(tmpId, producerDeviseId)
+            if (found.isPresent) {
+                val dto = found.get()
+                ProducerDeliveryStatusFrame(dto.id, dto.deliveryStatus)
+            } else {
+                ProducerDeliveryStatusFrame(0L, DeliveryStatus.UNKNOWN)
             }
         }
         server.connectionToConsumer.onConsumerAskMessages { deviceId ->

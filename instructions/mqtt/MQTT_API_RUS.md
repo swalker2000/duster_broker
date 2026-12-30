@@ -10,8 +10,11 @@ JSON в MQTT-топиках. `{deviceId}` — идентификатор consume
 | `consumer/request/{deviceId}` | брокер → consumer | `ConsumerMessageOutDto` |
 | `consumer/response/{deviceId}` | consumer → брокер | `ConsumerMessageInDto` |
 | `producer/response/{producerDeviceId}` | брокер → producer | `ProducerMessageOutDto` |
+| `producer/ask-status/{producerDeviceId}` | producer → брокер | `{ "tmpId": 3, "producerDeviseId": "mobile-1" }` |
 
 Топик `producer/response/...` используется, только если producer подписался через `messageBirthCertificate`.
+
+Запрос `producer/ask-status/{producerDeviceId}` ищет пару `tmpId` + `producerDeviseId` и публикует в `producer/response/{producerDeviceId}` последнее совпадение. Пустой `producerDeviseId` берётся из топика. Если сообщение не найдено: `id = 0`, `deliveryStatus = UNKNOWN`.
 
 ---
 

@@ -2,7 +2,10 @@ package com.duster.transport.mqtt
 
 import com.duster.common.CommonMessageService
 import com.duster.transport.data.dto.consumer.ConsumerMessageInDto
+import com.duster.transport.data.dto.producer.message.ProducerAskStatusByTmpIdDto
 import com.duster.transport.data.dto.producer.message.ProducerMessageInDto
+import com.duster.transport.data.dto.producer.message.ProducerMessageOutDto
+import com.duster.database.data.message.DeliveryStatus
 import com.duster.transport.mqtt.publisher.ProducerMessagePublisher
 import jakarta.annotation.PostConstruct
 import org.slf4j.LoggerFactory
@@ -77,6 +80,11 @@ class MqttMainService() {
         val headers : MessageHeaders = message.headers
         //logger.trace("RD [$topic] : $messageIn")
 
+        if (topic.startsWith("producer/ask-status/")) {
+            handlerProducerAskStatus(message, deviseId)
+            return
+        }
+
         when (messageSource) {
             MessageSource.PRODUCER -> {
                 handlerProducerMessage(message, deviseId, headers)
@@ -102,6 +110,26 @@ class MqttMainService() {
             commonMessageService.newProducerMessageIn(producerMessageIn, deviseId)
         }
         catch (e : Exception) {
+            logger.error(e.stackTraceToString())
+        }
+    }
+
+    private fun handlerProducerAskStatus(message: Message<String>, topicProducerId: String) {
+        try {
+            val ask: ProducerAskStatusByTmpIdDto = objectMapper.readValue(
+                message.payload,
+                ProducerAskStatusByTmpIdDto::class.java
+            )
+            val producerId = ask.producerDeviseId?.takeIf { it.isNotBlank() } ?: topicProducerId
+            logger.info("RD_PRODUCER_ASK_STATUS [$producerId] tmpId=${ask.tmpId}")
+            val found = commonMessageService.getDeliveryStatusByTmpId(ask.tmpId, producerId)
+            val dto = if (found.isPresent) {
+                found.get()
+            } else {
+                ProducerMessageOutDto(0, ask.tmpId, DeliveryStatus.UNKNOWN)
+            }
+            producerMessagePublisher.publishMessageToProducer(dto, producerId)
+        } catch (e: Exception) {
             logger.error(e.stackTraceToString())
         }
     }

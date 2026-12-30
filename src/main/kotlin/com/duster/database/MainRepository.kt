@@ -35,6 +35,16 @@ class MainRepository {
     }
 
     /**
+     * Найти последнее сообщение по паре tmpId + producerDeviseId.
+     */
+    fun findLatestByTmpIdAndProducer(tmpId: Long, producerDeviseId: String): Optional<Message> {
+        return messageRepository.findFirstByTmpIdAndProducerDeviseIdOrderByCreatedDateDescIdDesc(
+            tmpId,
+            producerDeviseId
+        )
+    }
+
+    /**
      * Проверяет, существует ли хотя бы одно не доставленное сообщение для данного deviceId.
      * @param deviseId идентификатор устройства
      * @return true, если есть хотя бы одно сообщение с delivered = false для указанного deviseId

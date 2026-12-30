@@ -80,6 +80,25 @@ class DusterProtocolTransportTest {
     }
 
     @Test
+    fun producer_askStatusByTmpId() {
+        val broker = startBroker()
+        broker.connectionToProducer.onAskMessageStatusByTmpId { sessionId, tmpId, producerId ->
+            assertEquals("producer-1", sessionId)
+            assertEquals(9L, tmpId)
+            assertEquals("mobile-1", producerId)
+            com.duster.duster_protocol.messagefactory.bytearray.parse.dto.ProducerDeliveryStatusFrame(
+                777L,
+                DeliveryStatus.COMPLETED
+            )
+        }
+
+        val producer = ProducerTcp("producer-1", "127.0.0.1", broker.port, "secret")
+        val status = producer.askMessageStatusByTmpId(9L, "mobile-1")
+        assertEquals(777L, status.messageId)
+        assertEquals(DeliveryStatus.COMPLETED, status.deliveryStatus)
+    }
+
+    @Test
     fun consumer_giveMeMessage_andStatusChanged() {
         val broker = startBroker()
         val outgoing = ConsumerMessageOutDto(id = 42).apply {

@@ -164,6 +164,21 @@ object ByteArrayGeneratorWhis {
         }
 
         /**
+         * Продюсер запрашивает статус по временному id.
+         * Пустой [producerDeviseId] брокер заменит адресом логина сессии.
+         */
+        fun askMessageStatusByTmpId(tmpId: Long, producerDeviseId: String = "") : List<Int>
+        {
+            val payload: MutableList<Int> = mutableListOf()
+            payload.addAll(getBytes(tmpId))
+            payload.addAll(utf8WithLen(producerDeviseId))
+            return transportLayByteGetter.getTransmitDateFromPayload(
+                DbpMessageType.PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID,
+                payload
+            )
+        }
+
+        /**
          * Продюсер отправляет сообщение с полезной нагрузкой.
          */
         fun sendMessage(message: ProducerMessageInDto): List<Int> {

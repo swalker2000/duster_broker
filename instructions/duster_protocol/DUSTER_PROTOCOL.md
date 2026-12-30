@@ -164,6 +164,14 @@ deliveryStatus[1] + messageId[8]
 
 Field order is not the same as in `0xC4`.
 
+**`0xB7` PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID** — status by temporary id.
+
+```
+tmpId[8] + producerDeviseIdLen[2 LE] + producerDeviseId[UTF-8]
+```
+
+The broker matches the pair `tmpId` + `producerDeviseId`. If several messages share that pair, the latest one is returned. An empty `producerDeviseId` is replaced with the producer session login id. The reply is the same `0xB4` frame and includes the permanent `messageId`, so the producer can recover the id if the `0xB2` ACK was lost. If nothing is found: `deliveryStatus = UNKNOWN`, `messageId = 0`.
+
 ---
 
 ## Exchange order
@@ -183,6 +191,9 @@ TCP connect
   B → P   0xB2  BROKER_MESSAGE_RECEIVED_FROM_PRODUCER
 
   P → B   0xB3  PRODUCER_ASK_MESSAGE_STATUS      (optional)
+  B → P   0xB4  BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER
+
+  P → B   0xB7  PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID
   B → P   0xB4  BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER
 ```
 
@@ -211,6 +222,7 @@ Type summary:
 | `0xB2` | BROKER_MESSAGE_RECEIVED_FROM_PRODUCER | B → P |
 | `0xB3` | PRODUCER_ASK_MESSAGE_STATUS | P → B |
 | `0xB4` | BROKER_RETURN_MESSAGE_STATUS_TO_PRODUCER | B → P |
+| `0xB7` | PRODUCER_ASK_MESSAGE_STATUS_BY_TMP_ID | P → B |
 | `0xC5` | CONSUMER_LOGIN | C → B |
 | `0xC6` | BROKER_CONSUMER_LOGIN_RESULT | B → C |
 | `0xC1` | CONSUMER_ASK_MESSAGE | C → B |

@@ -97,6 +97,7 @@ class MqttConfig {
             clientFactory
         )
         adapter.addTopic("producer/request/#")
+        adapter.addTopic("producer/ask-status/#")
         adapter.addTopic("consumer/response/#")
         adapter.setOutputChannel(inputChannel)
         adapter.setConverter(DefaultPahoMessageConverter())

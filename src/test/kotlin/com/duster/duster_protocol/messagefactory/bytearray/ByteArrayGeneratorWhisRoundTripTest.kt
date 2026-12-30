@@ -185,6 +185,15 @@ class ByteArrayGeneratorWhisRoundTripTest {
     }
 
     @Test
+    fun producerAskMessageStatusByTmpId_roundTrip() {
+        val parsed = com.duster.duster_protocol.messagefactory.bytearray.parse.parser.ProducerAskMessageStatusByTmpIdParser.parse(
+            ByteArrayGeneratorWhis.FromProducer.askMessageStatusByTmpId(42L, "mobile-1")
+        )
+        assertEquals(42L, parsed!!.tmpId)
+        assertEquals("mobile-1", parsed.producerDeviseId)
+    }
+
+    @Test
     fun brokerSendMessageStatus_roundTrip() {
         val parsed = BrokerReturnMessageStatusToProducerParser.parse(
             ByteArrayGeneratorWhis.Broker.ToProducer.sendMessageStatus(

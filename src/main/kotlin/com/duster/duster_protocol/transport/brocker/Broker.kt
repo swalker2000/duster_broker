@@ -13,6 +13,7 @@ import com.duster.duster_protocol.transport.brocker.connection.toconsumer.handle
 import com.duster.duster_protocol.transport.brocker.connection.toconsumer.handlers.OnMessageStatusChanged
 import com.duster.duster_protocol.transport.brocker.connection.toproducer.ConnectionToProducer
 import com.duster.duster_protocol.transport.brocker.connection.toproducer.handlers.OnAskMessageStatus
+import com.duster.duster_protocol.transport.brocker.connection.toproducer.handlers.OnAskMessageStatusByTmpId
 import com.duster.duster_protocol.transport.brocker.connection.toproducer.handlers.OnSendMessage
 import com.duster.duster_protocol.transport.io.DbpFrameIo
 import org.slf4j.LoggerFactory
@@ -193,10 +194,15 @@ class Broker(
 
     inner class ConnectionToProducerBuilder {
         internal var onAskMessageStatusHandler: OnAskMessageStatus? = null
+        internal var onAskMessageStatusByTmpIdHandler: OnAskMessageStatusByTmpId? = null
         internal var onSendMessageHandler: OnSendMessage? = null
 
         fun onAskMessageStatus(handler: OnAskMessageStatus) {
             onAskMessageStatusHandler = handler
+        }
+
+        fun onAskMessageStatusByTmpId(handler: OnAskMessageStatusByTmpId) {
+            onAskMessageStatusByTmpIdHandler = handler
         }
 
         fun onSendMessage(handler: OnSendMessage) {
@@ -208,6 +214,7 @@ class Broker(
 
         internal fun applyTo(connection: ConnectionToProducer) {
             onAskMessageStatusHandler?.let { connection.onAskMessageStatus(it) }
+            onAskMessageStatusByTmpIdHandler?.let { connection.onAskMessageStatusByTmpId(it) }
             onSendMessageHandler?.let { connection.onSendMessage(it) }
         }
     }

@@ -72,6 +72,7 @@ val publisher = CommonPublisher
     {
         try{
         assertProducerCanSend(producerDeviseId, producerMessageIn, deviseId)
+        fillProducerDeviseIdIfBlank(producerMessageIn, producerDeviseId)
         var message = messageConverter.getMessage(producerMessageIn, deviseId)
         val existsNotDeliveredMessages = mainRepository.existsByDeviseIdAndDeliveredFalse(deviseId)
         //WARN : если сообщение имеет DeliveryGuarantee ONLY_LAST, всем сообщения с данной командой для данного устройства
@@ -131,6 +132,32 @@ val publisher = CommonPublisher
     {
         return mainRepository.findDeliveredById(messageId)
             .map { ProducerDeliveryStatusOutDto(it) }
+    }
+
+    /**
+     * Статус последнего сообщения с парой tmpId + producerDeviseId.
+     * Нужен, когда producer не получил постоянный id (обрыв Wi‑Fi / mesh) и хочет подтвердить отправку.
+     */
+    fun getDeliveryStatusByTmpId(tmpId: Long, producerDeviseId: String): Optional<ProducerMessageOutDto> {
+        if (tmpId == 0L || producerDeviseId.isBlank()) {
+            return Optional.empty()
+        }
+        return mainRepository.findLatestByTmpIdAndProducer(tmpId, producerDeviseId)
+            .map { messageConverter.getProducerMessageOutDto(it) }
+    }
+
+    private fun fillProducerDeviseIdIfBlank(
+        producerMessageIn: ProducerMessageInDto,
+        producerDeviseId: String?
+    ) {
+        val cert = producerMessageIn.messageBirthCertificate ?: return
+        if (cert.producerDeviseId.isBlank() && !producerDeviseId.isNullOrBlank()) {
+            producerMessageIn.messageBirthCertificate =
+                com.duster.transport.data.dto.producer.message.MessageBirthCertificate(
+                    cert.tmpId,
+                    producerDeviseId
+                )
+        }
     }
 
     private fun assertProducerCanSend(
