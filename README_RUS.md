@@ -1,5 +1,9 @@
 # Брокер сообщений для IOT с гарантиями доставки, отслеживанием статуса и ограничением скорости. (есть примеры подключения для esp32).
 
+Репозиторий: [https://github.com/swalker2000/duster_broker](https://github.com/swalker2000/duster_broker)
+
+English: [README.md](README.md)
+
 Kotlin/Java клиент: [duster_client](https://github.com/swalker2000/duster_client.git)
 
 Описание Duster Protocol: [instructions/duster_protocol/DUSTER_PROTOCOL_RUS.md](instructions/duster_protocol/DUSTER_PROTOCOL_RUS.md)
